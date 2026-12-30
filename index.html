@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>BAC Math Algeria</title>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://unpkg.com/mathlive@0.101.0/dist/mathlive.min.js"></script>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+
+<style>
+:root {
+ --bg:#0b1220;
+ --panel:#131f33;
+ --cyan:#22d3ee;
+ --gold:#fbbf24;
+ --green:#34d399;
+ --text:#e5edf7;
+ --muted:#94a3b8;
+}
+* {box-sizing:border-box}
+body {
+ margin:0;background:var(--bg);color:var(--text);
+ font-family:Tahoma,Arial,sans-serif;
+}
+header {
+ text-align:center;padding:20px 12px;
+ background:#101c30;border-bottom:1px solid #263750;
+}
+header h1 {color:var(--cyan);margin:0;font-size:24px}
+header p {color:var(--muted);margin-bottom:0}
+main {max-width:1050px;margin:auto;padding:14px}
+.panel {
+ background:var(--panel);border:1px solid #263750;
+ border-radius:13px;padding:16px;margin-bottom:15px;
+}
+h2 {color:var(--cyan);font-size:18px;margin-top:0}
+h3 {color:var(--gold);font-size:15px}
+math-field {
+ display:block;width:100%;min-height:65px;padding:12px;
+ background:#fff;color:#111827;border-radius:9px;font-size:23px;
+ direction:ltr;
+}
+button {
+ border:0;border-radius:8px;padding:12px 15px;
+ background:var(--cyan);color:#07111f;
+ font-size:15px;font-weight:bold;cursor:pointer;
+}
+button:disabled {opacity:.5}
+.secondary {background:#263750;color:var(--text)}
+.actions {display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.actions button {flex:1;min-width:120px}
+input[type=number] {
+ background:#0b1220;color:white;border:1px solid #40516b;
+ padding:10px;border-radius:7px;width:100%;direction:ltr;
+}
+label {display:block;color:var(--muted);font-size:13px;margin-bottom:6px}
+.controls {
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));
+ gap:10px;margin:12px 0;
+}
+#status {color:var(--gold);text-align:center;margin-top:12px}
+.results {
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+ gap:10px;
+}
+.result-card {
+ background:#0d192b;border:1px solid #263750;
+ border-radius:9px;padding:12px;overflow-wrap:anywhere;
+}
+.result-card h3 {margin:0 0 9px}
+.value {
+ direction:ltr;text-align:left;white-space:pre-wrap;
+ overflow-wrap:anywhere;line-height:1.8;font-size:14px;
+}
+#graph {width:100%;height:390px}
+.tabs {display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.tab {
+ background:#263750;color:white;padding:10px;
+ border-radius:8px;cursor:pointer;font-size:13px;
+}
+.tab.active {background:var(--cyan);color:#07111f}
+.section {display:none}
+.section.active {display:block}
+.note {color:var(--muted);font-size:12px;line-height:1.7}
+table {width:100%;border-collapse:collapse}
+td,th {border:1px solid #33445d;padding:9px;text-align:center}
+th {color:var(--cyan)}
+.hidden{display:none}
+.ltr{direction:ltr;overflow-x:auto}
+footer {text-align:center;color:var(--muted);padding:20px}
+</style>
+</head>
+
+<body>
+
+<header>
+ <h1>BAC Math Algeria</h1>
+ <p>منصة دراسة الدوال الرياضية — البكالوريا الجزائرية</p>
+</header>
+
+<main>
+
+<div class="panel">
+ <h2>محرر الدوال الرياضية</h2>
+ <label>أدخل الدالة f(x)</label>
+
+ <math-field id="functionInput"
+  virtual-keyboard-mode="on"
+  placeholder="مثال: x^2 - 3x + 2">
+ </math-field>
+
+ <div class="actions">
+  <button id="analyzeButton" onclick="analyzeFunction()">دراسة الدالة</button>
+  <button class="secondary" onclick="clearAll()">مسح النتائج</button>
+ </div>
+
+ <div id="status"></div>
+ <p class="note">
+ أمثلة: x^2 ، sqrt(x) ، exp(x)/(x+1) ، sin(x) ، log(x).
+ </p>
+</div>
+
+<div id="workspace" class="hidden">
+
+ <div class="panel">
+  <div class="tabs">
+   <div class="tab active" onclick="showSection('analysis',this)">الدراسة</div>
+   <div class="tab" onclick="showSection('variation',this)">التغيرات</div>
+   <div class="tab" onclick="showSection('graphSection',this)">الرسم البياني</div>
+   <div class="tab" onclick="showSection('transform',this)">الدوال المرتبطة</div>
+  </div>
+
+  <div id="analysis" class="section active">
+   <h2>نتائج دراسة الدالة</h2>
+   <div id="analysisResults" class="results"></div>
+  </div>
+
+  <div id="variation" class="section">
+   <h2>جدول التغيرات</h2>
+   <div id="variationResults" class="results"></div>
+  </div>
+
+  <div id="graphSection" class="section">
+   <h2>التمثيل البياني</h2>
+
+   <div class="controls">
+    <div>
+     <label>بداية المجال</label>
+     <input id="left" type="number" value="-10" step="any">
+    </div>
+    <div>
+     <label>نهاية المجال</label>
+     <input id="right" type="number" value="10" step="any">
+    </div>
+    <div>
+     <label>المماس عند x₀</label>
+     <input id="tValue" type="number" step="any">
+    </div>
+    <div>
+     <label>حرّك m</label>
+     <input type="range" min="-10" max="10" step="0.1" value="0" style="width:100%" oninput="mValue.value=this.value" onchange="drawGraph()">
+    </div>
+    <div>
+     <label>قيمة m للمستقيم y=m</label>
+     <input id="mValue" type="number" value="0" step="any">
+    </div>
+   </div>
+
+   <div class="actions">
+    <button onclick="drawGraph()">رسم الدالة</button>
+    <button class="secondary" onclick="toggleM()">إظهار / إخفاء y=m</button>
+   </div>
+
+   <div id="graph"></div>
+   <p id="graphInfo" class="note"></p>
+   <p class="note">
+    الرسم تقريبي عددي، ولا يُعتمد عليه وحده لإثبات النهايات أو المقاربات.
+   </p>
+  </div>
+
+  <div id="transform" class="section">
+   <h2>دراسة الدوال المرتبطة</h2>
+
+   <div class="actions">
+    <button onclick="drawMode('normal')">f(x)</button>
+    <button onclick="drawMode('f_abs_x')">f(|x|)</button>
+    <button onclick="drawMode('abs_f')">|f(x)|</button>
+   </div>
+
+   <div id="transformGraph" style="height:350px"></div>
+   <p class="note">
+    التمثيلات هنا عددية، وتُعرض على نفس المجال المحدد في قسم الرسم.
+   </p>
+  </div>
+
+ </div>
+</div>
+
+</main>
+
+<footer>BAC Math Algeria</footer>
+
+<script src="math-engine.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>
